@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EazyyBuy - Belanja & Ulasan Profesional</title>
+<style>
+body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#050404;scroll-behavior: smooth;}
+header{background:#09d2e0;color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;position: sticky;top: 0;z-index: 1000;box-shadow: 0 2px 5px rgba(0,0,0,0.1)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-circle{background:#fff;border-radius:50%;width:45px;height:45px;display:flex;align-items:center;justify-content:center;color:#09d2e0;font-weight:bold;}
+.cart-btn{background:#fff;color:#09d2e0;padding:8px 16px;border-radius:20px;cursor:pointer;font-weight:bold;transition:0.3s;}
+.search{padding:15px;background:#fff}
+.search input{width:100%;padding:12px;border-radius:8px;border:1px solid #ccc;box-sizing:border-box;outline-color:#09d2e0;}
+.banner{background:linear-gradient(135deg,#09d2e0,#07b1bd);color:#fff;padding:40px 20px;text-align:center}
+.container{padding:20px;max-width:1200px;margin:auto;min-height:400px;}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.card{background:#fff;border-radius:12px;padding:15px;box-shadow:0 4px 10px rgba(0,0,0,.08);display:flex;flex-direction:column;transition:.3s}
+.card:hover{transform:translateY(-5px);box-shadow:0 6px 15px rgba(0,0,0,0.15)}
+.card img{width:100%;height:200px;object-fit:cover;border-radius:10px;background:#eee}
+.card h4{margin:10px 0 5px 0;font-size:1.1em;}
+.rating-info{display:flex;align-items:center;gap:5px;color:#ee4d2d;font-weight:bold;font-size:14px;margin-bottom:5px;}
+.rating-count{color:#888;font-weight:normal;font-size:12px;}
+.rating-section{margin:10px 0;padding:10px;background:#fff9f5;border-radius:8px;border:1px solid #ffefe5;}
+.stars{display:flex;flex-direction:row-reverse;justify-content:flex-end;}
+.stars input{display:none;}
+.stars label{font-size:28px;color:#ccc;cursor:pointer;transition:0.2s;}
+.stars label:hover,.stars label:hover~label,.stars input:checked~label{color:#ee4d2d;}
+.price{color:#ee4d2d;font-weight:bold;font-size:1.3em;margin:10px 0}
+.product-desc{font-size:13px;color:#666;margin-bottom:15px;line-height:1.4;flex-grow:1}
+.quantity{display:flex;align-items:center;gap:5px;margin-bottom:10px;}
+.quantity button{padding:5px 12px;border:1px solid #ddd;background:#eee;cursor:pointer;border-radius:4px}
+.quantity input{width:40px;text-align:center;border:1px solid #ddd;border-radius:4px;padding:5px 0}
+.buy{background:#09d2e0;color:#fff;border:none;padding:12px;width:100%;border-radius:8px;cursor:pointer;font-weight:bold;transition:0.2s}
+.buy:hover{background:#08b8c5}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);justify-content:center;align-items:center;z-index:2000;backdrop-filter:blur(3px)}
+.box{background:#fff;width:95%;max-width:450px;padding:25px;border-radius:15px;max-height:85vh;overflow-y:auto;}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">
+<div class="logo-circle">EB</div>
+<h2>EazyyBuy</h2>
+</div>
+<div class="cart-btn" onclick="openCart()">🛒 Keranjang (<span id="cartCount">0</span>)</div>
+</header>
+
+<div class="search">
+<input type="text" id="searchInput" placeholder="Cari produk..." onkeyup="searchProduct(this.value)">
+</div>
+
+<div class="banner">
+<h1>Solusi Teknologi & Gaya Hidup</h1>
+<p>Belanja aman, ulasan terpercaya.</p>
+</div>
+
+<div class="container">
+<div class="products" id="productList"></div>
+<div id="no-result" style="display:none;text-align:center;padding:50px;color:#888;">Produk tidak ditemukan...</div>
+</div>
+
+<div class="modal" id="cartModal">
+<div class="box">
+<span onclick="closeCart()" style="float:right;cursor:pointer;font-size:24px">&times;</span>
+<h3>Keranjang Anda</h3>
+<hr>
+<div id="cartItems"></div>
+<div style="margin-top:20px;border-top:2px dashed #eee;padding-top:10px">
+<strong>Total: <span style="color:#ee4d2d">Rp<span id="total">0</span></span></strong>
+</div>
+<button onclick="openCheckout()" class="buy" style="margin-top:15px">Checkout Sekarang</button>
+</div>
+</div>
+
+<div class="modal" id="checkoutModal">
+<div class="box">
+<span onclick="document.getElementById('checkoutModal').style.display='none'" style="float:right;cursor:pointer;font-size:24px">&times;</span>
+<h3>Konfirmasi Pesanan</h3>
+
+<form onsubmit="confirmOrder(event)">
+<input required id="custName" placeholder="Nama Lengkap" style="width:100%;padding:10px;margin-bottom:10px">
+<input required id="custPhone" placeholder="WhatsApp (08...)" style="width:100%;padding:10px;margin-bottom:10px">
+<textarea required id="custAddr" placeholder="Alamat Pengiriman" rows="3" style="width:100%;padding:10px;margin-bottom:10px"></textarea>
+
+<!-- TAMBAHAN CHECKBOX -->
+<label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer">
+<input type="checkbox" id="checkoutWA"> Checkout via WhatsApp
+</label>
+
+<div id="checkoutSummary" style="background:#f9f9f9;padding:10px;border-radius:8px;margin-bottom:15px;font-size:14px"></div>
+<button class="buy">Bayar Sekarang</button>
+</form>
+
+</div>
+</div>
+
+<script>
+const initialProducts=[
+{id:1,name:"Tang Krimping Pro",price:250000,img:"https://images.unsplash.com/photo-1544724569-5f546fd6f2b5?w=400",rating:4.8,ratingCount:12,sold:145,desc:"Alat press konektor RJ45 berkualitas industri, tajam dan awet."},
+{id:2,name:"Digital LAN Tester",price:180000,img:"https://images.unsplash.com/photo-1551703599-6b3e8379aa8c?w=400",rating:4.5,ratingCount:8,sold:92,desc:"Cek koneksi kabel LAN dengan cepat dan akurat."}
+];
+
+if(!localStorage.getItem('eazyybuy_v2')){
+localStorage.clear();
+localStorage.setItem('eazyybuy_v2','true');
+}
+
+let products=JSON.parse(localStorage.getItem('eazyybuy_products'))||initialProducts;
+let cart=JSON.parse(localStorage.getItem('eazyybuy_cart'))||[];
+let currentOrder=null;
+
+function renderProducts(){
+const list=document.getElementById("productList");
+list.innerHTML="";
+products.forEach((p,idx)=>{
+list.innerHTML+=`
+<div class="card">
+<img src="${p.img}">
+<h4>${p.name}</h4>
+<div class="price">Rp${p.price.toLocaleString()}</div>
+<button class="buy" onclick="buyDirect(${idx})">Beli</button>
+</div>`;
+});
+}
+
+function confirmOrder(e){
+e.preventDefault();
+
+let name=document.getElementById("custName").value;
+let phone=document.getElementById("custPhone").value;
+let addr=document.getElementById("custAddr").value;
+
+alert("Pesanan diproses!");
+
+if(document.getElementById("checkoutWA").checked){
+let text=`Halo Admin EazyyBuy%0A%0ANama:${name}%0AHP:${phone}%0AAlamat:${addr}`;
+window.open(`https://wa.me/6281234567890?text=${text}`,'_blank');
+}
+
+document.getElementById("checkoutModal").style.display="none";
+}
+
+renderProducts();
+</script>
+
+</body>
+</html>
